@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SISTEMA_ROTO — Escape Room Digital</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap');
+:root {
+  --bg:#050a0f; --bg2:#080f17; --panel:#0d1b2a; --panel2:#0a1520;
+  --accent:#00e5ff; --accent2:#ff6b35; --accent3:#39ff14;
+  --warn:#ffcc00; --danger:#ff2244;
+  --text:#c8e0f0; --text-dim:#4a6a8a;
+  --border:#1a3a5c; --border-accent:#00e5ff44;
+  --glow:0 0 20px #00e5ff33; --glow2:0 0 20px #39ff1422;
+  --font-mono:'Share Tech Mono',monospace;
+  --font-display:'Orbitron',sans-serif;
+  --font-body:'Rajdhani',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body,body *{user-select:none;-webkit-user-select:none;}
+input,textarea{user-select:text!important;-webkit-user-select:text!important;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.05) 2px,rgba(0,0,0,0.05) 4px);pointer-events:none;z-index:9999;}
+body::after{content:'';position:fixed;inset:0;background-image:radial-gradient(ellipse at 20% 50%,#001a2e44 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,#001f3a33 0%,transparent 50%);pointer-events:none;z-index:0;}
+#app{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:20px;min-height:100vh;display:flex;flex-direction:column;}
+
+/* HEADER */
+header{border-bottom:1px solid var(--border);padding-bottom:14px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.logo{font-family:var(--font-display);font-size:.65rem;letter-spacing:.3em;color:var(--accent);text-shadow:0 0 12px var(--accent);opacity:.8;}
+.status-bar{display:flex;gap:20px;align-items:center;font-family:var(--font-mono);font-size:.72rem;color:var(--text-dim);}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--accent3);box-shadow:0 0 6px var(--accent3);display:inline-block;margin-right:6px;animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* MISSION PROGRESS */
+.mission-bar{margin-bottom:22px;display:none;}
+.mission-bar-top{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:.65rem;color:var(--text-dim);margin-bottom:6px;letter-spacing:.08em;}
+.mission-track{height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-bottom:10px;}
+.mission-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));transition:width .6s cubic-bezier(.4,0,.2,1);box-shadow:0 0 8px var(--accent);}
+.mission-nodes{display:flex;justify-content:space-between;padding:0 2px;}
+.m-node{width:34px;height:34px;border-radius:3px;border:1px solid var(--border);background:var(--bg);font-family:var(--font-mono);font-size:.55rem;color:var(--text-dim);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;transition:all .4s;}
+.m-node .mn-num{font-family:var(--font-display);font-size:.55rem;}
+.m-node .mn-label{font-size:.42rem;letter-spacing:.05em;text-align:center;}
+.m-node.done{border-color:var(--accent3);background:#001a00;color:var(--accent3);box-shadow:0 0 8px #39ff1433;}
+.m-node.active{border-color:var(--accent);background:#001a2e;color:var(--accent);box-shadow:0 0 12px var(--accent)44;animation:pulse-node 2s infinite;}
+@keyframes pulse-node{0%,100%{box-shadow:0 0 10px var(--accent)44}50%{box-shadow:0 0 22px var(--accent)88}}
+
+/* SUB-PROGRESS (steps within a mission) */
+.step-dots{display:flex;gap:6px;align-items:center;margin-bottom:18px;flex-wrap:wrap;}
+.step-dot{width:8px;height:8px;border-radius:50%;background:var(--border);border:1px solid var(--border);transition:all .3s;}
+.step-dot.done{background:var(--accent3);border-color:var(--accent3);}
+.step-dot.active{background:var(--accent);border-color:var(--accent);box-shadow:0 0 6px var(--accent);}
+.step-label{font-family:var(--font-mono);font-size:.62rem;color:var(--text-dim);margin-left:6px;}
+
+/* PANEL */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:3px;padding:24px;margin-bottom:18px;position:relative;overflow:hidden;}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent)66,transparent);}
+.panel-corner{position:absolute;width:10px;height:10px;}
+.panel-corner.tl{top:0;left:0;border-top:2px solid var(--accent);border-left:2px solid var(--accent);}
+.panel-corner.tr{top:0;right:0;border-top:2px solid var(--accent);border-right:2px solid var(--accent);}
+.panel-corner.bl{bottom:0;left:0;border-bottom:2px solid var(--accent);border-left:2px solid var(--accent);}
+.panel-corner.br{bottom:0;right:0;border-bottom:2px solid var(--accent);border-right:2px solid var(--accent);}
+.challenge-badge{font-family:var(--font-display);font-size:.5rem;letter-spacing:.2em;padding:3px 9px;border:1px solid var(--accent);color:var(--accent);background:#00e5ff11;white-space:nowrap;}
+.challenge-badge.warn{border-color:var(--warn);color:var(--warn);background:#ffcc0011;}
+.challenge-badge.danger{border-color:var(--danger);color:var(--danger);background:#ff224411;}
+.challenge-badge.green{border-color:var(--accent3);color:var(--accent3);background:#39ff1411;}
+.challenge-title{font-family:var(--font-display);font-size:.95rem;color:#fff;letter-spacing:.05em;line-height:1.3;margin-top:10px;}
+.challenge-subtitle{font-family:var(--font-mono);font-size:.68rem;color:var(--text-dim);margin-top:3px;letter-spacing:.1em;}
+.challenge-header{margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;}
+
+/* SCENARIO */
+.scenario{background:var(--bg);border:1px solid var(--border);border-left:3px solid var(--accent2);padding:14px 18px;margin-bottom:18px;font-family:var(--font-mono);font-size:.8rem;line-height:1.75;color:var(--text);}
+.scenario-label{font-size:.58rem;letter-spacing:.2em;color:var(--accent2);text-transform:uppercase;margin-bottom:7px;font-family:var(--font-display);}
+
+/* CHARACTERS */
+.characters{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;}
+.char-bubble{background:var(--bg2);border:1px solid var(--border);border-radius:2px;padding:10px 13px;font-family:var(--font-mono);font-size:.73rem;line-height:1.55;flex:1;min-width:170px;}
+.char-name{font-family:var(--font-display);font-size:.58rem;letter-spacing:.15em;margin-bottom:5px;}
+.char-name.eric,.char-bubble.eric{border-left:2px solid #00e5ff;}
+.char-name.eric{color:#00e5ff;}
+.char-name.javi,.char-bubble.javi{border-left:2px solid #39ff14;}
+.char-name.javi{color:#39ff14;}
+.char-name.sergio,.char-bubble.sergio{border-left:2px solid #ff6b35;}
+.char-name.sergio{color:#ff6b35;}
+
+/* TASK BOX */
+.task-box{background:#00e5ff08;border:1px dashed var(--border-accent);padding:14px 18px;margin-bottom:18px;font-size:.95rem;font-weight:600;color:#fff;line-height:1.5;}
+.task-box .prefix{font-family:var(--font-mono);font-size:.65rem;color:var(--accent);display:block;margin-bottom:5px;letter-spacing:.15em;}
+
+/* INSTRUCTION BAR */
+.instr-bar{background:var(--bg2);border:1px solid var(--border);border-left:3px solid var(--accent);padding:9px 13px;font-family:var(--font-mono);font-size:.7rem;color:var(--text-dim);margin-bottom:14px;line-height:1.5;}
+.instr-bar strong{color:var(--accent);}
+
+/* CLASSIFY */
+.classify-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
+.classify-grid.cols3{grid-template-columns:1fr 1fr 1fr;}
+.classify-grid.cols5{grid-template-columns:1fr 1fr 1fr 1fr 1fr;}
+.classify-col{background:var(--bg2);border:1px solid var(--border);border-radius:2px;padding:10px;min-height:100px;cursor:pointer;transition:border-color .2s,background .2s;}
+.classify-col-label{font-family:var(--font-display);font-size:.58rem;letter-spacing:.12em;margin-bottom:7px;padding-bottom:6px;border-bottom:1px solid var(--border);text-align:center;}
+.classify-items{display:flex;flex-direction:column;gap:4px;min-height:50px;}
+.classify-col.col-e{border-color:#00e5ff33;} .classify-col.col-e .classify-col-label{color:var(--accent);}
+.classify-col.col-p{border-color:#ffcc0033;} .classify-col.col-p .classify-col-label{color:var(--warn);}
+.classify-col.col-s{border-color:#39ff1433;} .classify-col.col-s .classify-col-label{color:var(--accent3);}
+.classify-col.col-a{border-color:#ff6b3533;} .classify-col.col-a .classify-col-label{color:var(--accent2);}
+.classify-col.col-x{border-color:#ff224433;} .classify-col.col-x .classify-col-label{color:var(--danger);}
+.classify-col:hover{background:#ffffff05;}
+.pool-area{margin-bottom:14px;}
+.pool-label{font-family:var(--font-mono);font-size:.63rem;letter-spacing:.12em;color:var(--text-dim);margin-bottom:7px;text-transform:uppercase;}
+.pool-items{display:flex;flex-direction:column;gap:5px;padding:8px;border:1px dashed var(--border);border-radius:2px;background:var(--bg2);min-height:40px;}
+.drag-item{background:var(--panel);border:1px solid var(--border);padding:8px 11px;font-family:var(--font-mono);font-size:.76rem;cursor:pointer;transition:all .18s;border-radius:2px;color:var(--text);}
+.drag-item:hover{border-color:var(--accent)88;background:#00e5ff08;}
+.drag-item.placed{background:#001a2e;border-color:var(--accent)55;color:var(--accent);}
+.drag-item.selected-classify{border-color:var(--warn)!important;background:#ffcc0022!important;color:var(--warn)!important;box-shadow:0 0 12px #ffcc0044;transform:scale(1.02);}
+
+/* ORDER */
+.order-item{background:var(--bg);border:1px solid var(--border);padding:10px 12px;font-family:var(--font-mono);font-size:.78rem;display:flex;align-items:center;gap:10px;border-radius:2px;transition:all .2s;margin-bottom:5px;}
+.order-btn-move{background:var(--bg);border:1px solid var(--border);color:var(--accent);font-size:.65rem;width:26px;height:22px;cursor:pointer;border-radius:2px;display:flex;align-items:center;justify-content:center;padding:0;transition:all .15s;line-height:1;}
+.order-btn-move:hover{background:var(--accent);color:#000;border-color:var(--accent);}
+.order-pos{font-family:var(--font-display);font-size:.65rem;color:var(--accent);min-width:20px;}
+
+/* CHOICES */
+.choices{display:flex;flex-direction:column;gap:7px;margin-bottom:18px;}
+.choice-btn{background:var(--bg);border:1px solid var(--border);padding:11px 16px;text-align:left;font-family:var(--font-mono);font-size:.8rem;color:var(--text);cursor:pointer;transition:all .2s;border-radius:2px;display:flex;align-items:flex-start;gap:11px;}
+.choice-btn:hover{border-color:var(--accent)66;background:#00e5ff06;color:#fff;}
+.choice-btn.selected{border-color:var(--warn);background:#ffcc0011;color:#fff;}
+.choice-id{color:var(--accent);font-size:.68rem;min-width:18px;margin-top:1px;}
+
+/* CHAR CHOICE */
+.char-choice-btn{background:var(--bg);border:1px solid var(--border);padding:11px 16px;text-align:left;font-family:var(--font-mono);font-size:.8rem;color:var(--text);cursor:pointer;transition:all .2s;border-radius:2px;display:flex;align-items:center;gap:12px;margin-bottom:7px;}
+.char-choice-btn:hover{border-color:var(--accent)66;background:#00e5ff06;}
+.char-choice-btn.selected{border-color:var(--warn);background:#ffcc0011;}
+.cchar{font-family:var(--font-display);font-size:.58rem;letter-spacing:.1em;min-width:50px;}
+.cchar.eric{color:var(--accent);} .cchar.javi{color:var(--accent3);} .cchar.sergio{color:var(--accent2);}
+
+/* SYSTEM DIAGRAM */
+.system-diagram{display:flex;align-items:center;gap:0;margin-bottom:18px;flex-wrap:wrap;justify-content:center;}
+.sys-block{background:var(--bg2);border:1px solid var(--border);padding:14px 16px;text-align:center;cursor:pointer;transition:all .25s;min-width:100px;position:relative;font-family:var(--font-mono);font-size:.72rem;}
+.sys-block:hover{border-color:var(--accent);box-shadow:var(--glow);}
+.sys-block.selected-block{border-color:var(--warn);background:#ffcc0011;box-shadow:0 0 16px #ffcc0044;}
+.sys-block .block-icon{font-size:1.2rem;margin-bottom:4px;display:block;}
+.sys-block .block-name{color:var(--accent);font-family:var(--font-display);font-size:.58rem;letter-spacing:.1em;}
+.sys-block .block-desc{font-size:.62rem;color:var(--text-dim);margin-top:3px;}
+.sys-arrow{font-size:1.2rem;color:var(--accent)66;padding:0 5px;align-self:center;}
+
+/* FILL BLANK */
+.fill-blank{display:inline-block;background:var(--bg);border:none;border-bottom:2px solid var(--accent);color:var(--accent);font-family:var(--font-mono);font-size:.8rem;padding:2px 6px;width:160px;outline:none;text-align:center;transition:border-color .2s;}
+.fill-blank:focus{border-bottom-color:var(--warn);}
+.term-line{font-family:var(--font-mono);font-size:.76rem;color:var(--text-dim);padding:6px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.term-line .tl-label{color:var(--accent);min-width:70px;}
+
+/* TRUE/FALSE */
+.tf-pair{display:flex;gap:8px;margin-bottom:8px;align-items:center;}
+.tf-stmt{flex:1;background:var(--bg);border:1px solid var(--border);padding:9px 13px;font-family:var(--font-mono);font-size:.76rem;color:var(--text);border-radius:2px;}
+.tf-btns{display:flex;gap:5px;}
+.tf-btn{background:var(--bg);border:1px solid var(--border);padding:6px 12px;font-family:var(--font-display);font-size:.55rem;letter-spacing:.1em;cursor:pointer;border-radius:2px;transition:all .18s;color:var(--text-dim);}
+.tf-btn.v:hover,.tf-btn.v.sel{border-color:var(--accent3);background:#39ff1422;color:var(--accent3);}
+.tf-btn.f:hover,.tf-btn.f.sel{border-color:var(--danger);background:#ff224422;color:var(--danger);}
+
+/* MATCH */
+.match-area{display:flex;gap:16px;margin-bottom:18px;flex-wrap:wrap;}
+.match-col{flex:1;min-width:180px;}
+.match-col-label{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.12em;color:var(--text-dim);margin-bottom:8px;text-transform:uppercase;}
+.match-item{background:var(--bg);border:1px solid var(--border);padding:9px 12px;font-family:var(--font-mono);font-size:.74rem;border-radius:2px;margin-bottom:6px;cursor:pointer;transition:all .18s;color:var(--text);}
+.match-item:hover{border-color:var(--accent)88;}
+.match-item.sel-left{border-color:var(--warn);background:#ffcc0011;color:var(--warn);}
+.match-item.matched{border-color:var(--accent3)88;background:#39ff1411;color:var(--accent3);cursor:default;}
+.match-line-indicator{font-family:var(--font-mono);font-size:.65rem;color:var(--text-dim);padding:4px 0;}
+
+/* FEEDBACK */
+.feedback-panel{display:none;background:var(--bg);border:1px solid var(--border);border-radius:2px;padding:13px 17px;margin-bottom:14px;font-family:var(--font-mono);font-size:.78rem;line-height:1.65;animation:fadeIn .3s;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.feedback-panel.hint{border-left:3px solid var(--warn);color:var(--warn);}
+.feedback-panel.fail{border-left:3px solid var(--danger);color:var(--danger);}
+.feedback-panel.info{border-left:3px solid var(--accent3);color:var(--accent3);}
+.feedback-panel.show{display:block;}
+.feedback-prefix{font-family:var(--font-display);font-size:.53rem;letter-spacing:.2em;margin-bottom:5px;}
+
+/* BUTTONS */
+.btn{font-family:var(--font-display);font-size:.62rem;letter-spacing:.2em;padding:11px 22px;border:none;cursor:pointer;text-transform:uppercase;transition:all .2s;border-radius:2px;position:relative;overflow:hidden;}
+.btn-primary{background:var(--accent);color:#000;font-weight:700;box-shadow:0 0 14px #00e5ff44;}
+.btn-primary:hover{background:#33ecff;box-shadow:0 0 22px #00e5ff88;}
+.btn-secondary{background:transparent;color:var(--accent);border:1px solid var(--accent);}
+.btn-secondary:hover{background:#00e5ff11;}
+.btn-warn{background:transparent;color:var(--warn);border:1px solid var(--warn);}
+.btn-warn:hover{background:#ffcc0011;}
+.btn-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px;}
+.attempts-counter{font-family:var(--font-mono);font-size:.68rem;color:var(--text-dim);margin-left:auto;}
+.attempts-counter span{color:var(--warn);}
+
+/* SCREENS */
+.screen{display:none;animation:screenIn .45s ease;}
+.screen.active{display:block;}
+@keyframes screenIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* INTRO */
+#intro-screen{text-align:center;padding:36px 20px;}
+.intro-title{font-family:var(--font-display);font-size:2.6rem;font-weight:900;color:#fff;letter-spacing:.08em;line-height:1.1;margin-bottom:7px;text-shadow:0 0 28px var(--accent)66;}
+.intro-title span{color:var(--accent);text-shadow:0 0 28px var(--accent);}
+.intro-subtitle{font-family:var(--font-mono);font-size:.75rem;color:var(--text-dim);letter-spacing:.2em;margin-bottom:36px;text-transform:uppercase;}
+.intro-diagram{display:flex;align-items:center;justify-content:center;gap:0;margin:28px auto;flex-wrap:wrap;}
+.intro-block{background:var(--panel);border:1px solid var(--border);padding:16px 20px;text-align:center;min-width:108px;animation:blockPop .6s both;}
+@keyframes blockPop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+.intro-block:nth-child(1){animation-delay:.1s}.intro-block:nth-child(3){animation-delay:.2s}.intro-block:nth-child(5){animation-delay:.3s}.intro-block:nth-child(7){animation-delay:.4s}
+.intro-block .ib-icon{font-size:1.7rem;margin-bottom:5px;}.intro-block .ib-name{font-family:var(--font-display);font-size:.6rem;letter-spacing:.15em;}
+.intro-block.e{border-color:var(--accent);color:var(--accent);}
+.intro-block.p{border-color:var(--warn);color:var(--warn);}
+.intro-block.s{border-color:var(--accent3);color:var(--accent3);}
+.intro-block.a{border-color:var(--accent2);color:var(--accent2);}
+.intro-arrow{font-size:1.3rem;color:var(--text-dim);padding:0 7px;align-self:center;}
+.intro-lore{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--danger);padding:18px 24px;text-align:left;max-width:620px;margin:0 auto 28px;font-family:var(--font-mono);font-size:.8rem;line-height:1.8;}
+.intro-lore strong{color:var(--danger);}
+.team-intro{display:flex;gap:14px;justify-content:center;margin-bottom:32px;flex-wrap:wrap;}
+.team-card{background:var(--panel);border:1px solid var(--border);padding:13px 18px;text-align:center;min-width:130px;border-radius:2px;}
+.team-card .tc-avatar{font-size:1.9rem;margin-bottom:5px;}.team-card .tc-name{font-family:var(--font-display);font-size:.62rem;letter-spacing:.15em;}
+.team-card .tc-role{font-family:var(--font-mono);font-size:.63rem;color:var(--text-dim);margin-top:3px;}
+.team-card.eric{border-color:var(--accent);} .team-card.eric .tc-name{color:var(--accent);}
+.team-card.javi{border-color:var(--accent3);} .team-card.javi .tc-name{color:var(--accent3);}
+.team-card.sergio{border-color:var(--accent2);} .team-card.sergio .tc-name{color:var(--accent2);}
+
+/* MISSION INTRO SCREEN */
+#mission-intro-screen{text-align:center;padding:30px 20px;}
+.mi-number{font-family:var(--font-display);font-size:.6rem;letter-spacing:.25em;color:var(--text-dim);margin-bottom:8px;}
+.mi-title{font-family:var(--font-display);font-size:1.6rem;font-weight:900;color:#fff;letter-spacing:.06em;margin-bottom:6px;}
+.mi-subtitle{font-family:var(--font-mono);font-size:.75rem;color:var(--text-dim);margin-bottom:22px;}
+.mi-steps-preview{display:flex;gap:8px;justify-content:center;margin-bottom:22px;flex-wrap:wrap;}
+.mi-step-chip{background:var(--panel);border:1px solid var(--border);padding:6px 14px;font-family:var(--font-mono);font-size:.65rem;color:var(--text-dim);border-radius:2px;}
+.mi-step-chip.active-chip{border-color:var(--accent);color:var(--accent);}
+.mi-context{background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--accent);padding:16px 22px;text-align:left;max-width:600px;margin:0 auto 24px;font-family:var(--font-mono);font-size:.8rem;line-height:1.8;color:var(--text);}
+
+/* FINAL SCREEN */
+#final-screen{padding:30px 20px;}
+.final-title{font-family:var(--font-display);font-size:1.7rem;color:var(--accent3);text-shadow:0 0 28px var(--accent3);letter-spacing:.1em;margin-bottom:6px;text-align:center;animation:successGlow 2.5s infinite;}
+@keyframes successGlow{0%,100%{text-shadow:0 0 18px var(--accent3)}50%{text-shadow:0 0 45px var(--accent3),0 0 70px #39ff1433}}
+.final-sub{font-family:var(--font-mono);font-size:.72rem;color:var(--text-dim);margin-bottom:28px;text-align:center;letter-spacing:.15em;}
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:22px 0;}
+.summary-card{background:var(--panel);border:1px solid var(--border);padding:18px;border-radius:2px;text-align:center;animation:cardIn .5s both;}
+@keyframes cardIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.summary-card:nth-child(1){animation-delay:.1s}.summary-card:nth-child(2){animation-delay:.2s}.summary-card:nth-child(3){animation-delay:.3s}.summary-card:nth-child(4){animation-delay:.4s}
+.sc-icon{font-size:1.8rem;margin-bottom:8px;}.sc-title{font-family:var(--font-display);font-size:.65rem;letter-spacing:.15em;margin-bottom:7px;}.sc-desc{font-family:var(--font-mono);font-size:.68rem;color:var(--text-dim);line-height:1.6;}
+.summary-card.sc-e{border-color:var(--accent);} .summary-card.sc-e .sc-title{color:var(--accent);}
+.summary-card.sc-p{border-color:var(--warn);} .summary-card.sc-p .sc-title{color:var(--warn);}
+.summary-card.sc-s{border-color:var(--accent3);} .summary-card.sc-s .sc-title{color:var(--accent3);}
+.summary-card.sc-a{border-color:var(--accent2);} .summary-card.sc-a .sc-title{color:var(--accent2);}
+
+/* REFLECTION */
+.reflect-section{background:var(--panel);border:1px solid var(--border);padding:22px;margin-bottom:18px;border-radius:2px;}
+.reflect-title{font-family:var(--font-display);font-size:.7rem;letter-spacing:.15em;color:var(--accent);margin-bottom:14px;text-transform:uppercase;}
+.reflect-q{font-family:var(--font-body);font-size:1rem;font-weight:600;color:#fff;margin-bottom:10px;line-height:1.5;}
+.reflect-options{display:flex;flex-direction:column;gap:7px;margin-bottom:14px;}
+.reflect-opt{background:var(--bg);border:1px solid var(--border);padding:10px 15px;font-family:var(--font-mono);font-size:.76rem;color:var(--text);cursor:pointer;border-radius:2px;transition:all .18s;display:flex;gap:10px;align-items:flex-start;}
+.reflect-opt:hover{border-color:var(--accent)66;background:#00e5ff06;}
+.reflect-opt.selected{border-color:var(--accent3);background:#39ff1411;color:var(--accent3);}
+.reflect-opt.wrong-sel{border-color:var(--danger);background:#ff224411;color:var(--danger);}
+.reflect-opt .ro-key{color:var(--accent);min-width:16px;font-size:.65rem;}
+.reflect-feedback{font-family:var(--font-mono);font-size:.75rem;padding:10px 14px;border-radius:2px;margin-top:8px;line-height:1.6;display:none;}
+.reflect-feedback.show{display:block;}
+.reflect-feedback.ok{background:#39ff1411;border:1px solid var(--accent3)55;color:var(--accent3);}
+.reflect-feedback.bad{background:#ff224411;border:1px solid var(--danger)55;color:var(--danger);}
+.final-phrase{background:var(--panel);border:1px solid var(--accent3);padding:18px 24px;font-family:var(--font-mono);font-size:.88rem;color:var(--accent3);margin:20px 0;text-shadow:var(--glow2);line-height:1.7;text-align:center;}
+.cert-box{border:2px solid var(--border-accent);padding:24px;max-width:480px;margin:0 auto 24px;position:relative;text-align:center;}
+.cert-box::before{content:'';position:absolute;inset:4px;border:1px solid var(--border);pointer-events:none;}
+.cert-title{font-family:var(--font-display);font-size:.58rem;letter-spacing:.25em;color:var(--text-dim);margin-bottom:10px;}
+.cert-name{font-family:var(--font-display);font-size:1.1rem;color:#fff;letter-spacing:.08em;margin-bottom:5px;}
+.cert-desc{font-family:var(--font-mono);font-size:.7rem;color:var(--text-dim);}
+
+/* PHASE TAGS */
+.phase-tag{display:inline-block;padding:2px 7px;font-family:var(--font-mono);font-size:.63rem;border-radius:2px;font-weight:bold;}
+.phase-e{background:#00e5ff22;color:var(--accent);border:1px solid var(--accent)44;}
+.phase-p{background:#ffcc0022;color:var(--warn);border:1px solid var(--warn)44;}
+.phase-s{background:#39ff1422;color:var(--accent3);border:1px solid var(--accent3)44;}
+.phase-a{background:#ff6b3522;color:var(--accent2);border:1px solid var(--accent2)44;}
+
+/* MISC */
+@keyframes flicker{0%,95%,100%{opacity:1}96%{opacity:.3}98%{opacity:.8}}
+.flicker{animation:flicker 4s infinite;}
+@media(max-width:600px){.intro-title{font-size:1.7rem}.classify-grid{grid-template-columns:1fr 1fr!important}.sys-block{min-width:75px;padding:10px 11px}.m-node{width:28px;height:28px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">SISTEMA_ROTO // v3.0</div>
+    <div class="status-bar">
+      <span><span class="status-dot"></span>ONLINE</span>
+      <span id="time-display">00:00</span>
+    </div>
+  </header>
+
+  <!-- MISSION PROGRESS BAR -->
+  <div class="mission-bar" id="mission-bar">
+    <div class="mission-bar-top">
+      <span id="mission-bar-label">MISIÓN 1 DE 5</span>
+      <span id="mission-bar-steps"></span>
+    </div>
+    <div class="mission-track"><div class="mission-fill" id="mission-fill" style="width:0%"></div></div>
+    <div class="mission-nodes" id="mission-nodes"></div>
+  </div>
+
+  <!-- SCREENS -->
+  <div id="intro-screen" class="screen active"></div>
+  <div id="mission-intro-screen" class="screen"></div>
+  <div id="challenge-screen" class="screen"><div id="challenge-content"></div></div>
+  <div id="final-screen" class="screen"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  SECURITY
+// ══════════════════════════════════════════════════════════
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('copy',e=>e.preventDefault());
+document.addEventListener('paste',e=>e.preventDefault());
+document.addEventListener('cut',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&['c','v','x','a','s','u'].includes(e.key.toLowerCase())){e.preventDefault();return false;}
+  if(e.key==='F12')e.preventDefault();
+});
+document.addEventListener('selectstart',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+  e.preventDefault();
+});
+
+// ══════════════════════════════════════════════════════════
+//  DATA — 5 MISSIONS, EACH WITH MULTIPLE STEPS
+// ══════════════════════════════════════════════════════════
+const MISSIONS = [
+
+// ─────────────────────────────────────────────────────
+//  MISIÓN 1 — "EL MÓVIL DE ERIC"
+//  Introducción guiada. 3 retos progresivos.
+// ─────────────────────────────────────────────────────
+{
+  id:1, title:'El móvil de Eric', color:'var(--accent)',
+  subtitle:'Diagnóstico básico · 3 retos',
+  context:'Eric está aprendiendo a usar su nuevo móvil. Cada vez que hace algo, el sistema registra qué ocurrió en cada fase. Pero el registro se ha mezclado. Ayúdale a reconstruirlo.',
+  steps:[
+    {
+      id:'1a', badge:'MISIÓN 1 · RETO A', badgeType:'',
+      title:'La primera foto', subtitle:'Clasificar fases del sistema',
+      type:'classify4', maxAttempts:3,
+      scenario:'Eric hace su primera foto con el móvil. Pulsa el botón de cámara, la app procesa la imagen y la muestra en pantalla. Luego la guarda automáticamente en la galería.',
+      characters:[
+        {name:'ERIC',cls:'eric',text:'Solo presioné el botón. Lo demás lo hizo solo el sistema.'},
+        {name:'JAVI',cls:'javi',text:'Hay cuatro momentos distintos. El sistema los ha mezclado.'},
+      ],
+      task:'Coloca cada elemento en su fase correcta. Toca un elemento y luego toca la columna donde quieres ponerlo.',
+      items:[
+        {id:'f1a',text:'📷 Pulsar el botón de captura',phase:'E'},
+        {id:'f1b',text:'⚙️ La app comprime y procesa la imagen',phase:'P'},
+        {id:'f1c',text:'🖼️ La foto aparece en la pantalla del móvil',phase:'S'},
+        {id:'f1d',text:'💾 La imagen se guarda en la galería',phase:'A'},
+      ],
+      solution:{E:['f1a'],P:['f1b'],S:['f1c'],A:['f1d']},
+      hints:[
+        '⚠ PISTA: La ENTRADA es siempre la acción que inicia el sistema. ¿Qué hace Eric primero?',
+        '⚠ PISTA: La SALIDA es lo que el usuario percibe como resultado. ¿Qué ve Eric en pantalla?',
+        '⚠ PISTA: El ALMACENAMIENTO guarda datos para el futuro. ¿Dónde queda la foto después?',
+      ],
+    },
+    {
+      id:'1b', badge:'MISIÓN 1 · RETO B', badgeType:'',
+      title:'¿Verdadero o falso?', subtitle:'Distinguir fases con precisión',
+      type:'truefalse', maxAttempts:3,
+      scenario:'El técnico del sistema ha escrito cinco afirmaciones sobre el funcionamiento de la cámara del móvil. Algunas son correctas. Otras tienen el concepto cambiado.',
+      characters:[
+        {name:'SERGIO',cls:'sergio',text:'Hay dos afirmaciones con el concepto mezclado. Hay que detectarlas.'},
+      ],
+      task:'Indica si cada afirmación es VERDADERA o FALSA.',
+      statements:[
+        {id:'tf1',text:'Pulsar el botón de cámara es una ENTRADA del sistema.',correct:true},
+        {id:'tf2',text:'La foto guardada en la galería es la SALIDA del sistema.',correct:false},
+        {id:'tf3',text:'Comprimir y procesar la imagen es el PROCESO.',correct:true},
+        {id:'tf4',text:'Ver la foto en pantalla es la SALIDA del sistema.',correct:true},
+        {id:'tf5',text:'Guardar la foto en la galería es el PROCESO del sistema.',correct:false},
+      ],
+      hints:[
+        '⚠ PISTA: La SALIDA es lo que el usuario percibe en el momento. La galería es para después.',
+        '⚠ PISTA: PROCESO es operar con los datos internamente. ¿Guardar es operar o conservar?',
+      ],
+    },
+    {
+      id:'1c', badge:'MISIÓN 1 · RETO C', badgeType:'',
+      title:'El sistema incompleto', subtitle:'Identificar la fase que falta',
+      type:'missing_phase', maxAttempts:3,
+      scenario:'Eric ha compartido una foto por Bluetooth. El sistema hizo esto:\n→ Seleccionó la foto (entrada)\n→ Preparó los datos para la transmisión (proceso)\n→ La foto llegó al otro móvil\n\nPero al revisar el log, Eric se da cuenta de que no aparece ninguna fase de almacenamiento. ¿Es eso un problema?',
+      characters:[
+        {name:'ERIC',cls:'eric',text:'No guardé nada yo. ¿El sistema debería haberlo guardado automáticamente?'},
+        {name:'JAVI',cls:'javi',text:'Depende del sistema. Compartir por Bluetooth no siempre guarda copia.'},
+        {name:'SERGIO',cls:'sergio',text:'Pero la foto llegó al otro móvil. Eso es algo.'},
+      ],
+      task:'¿Cuál es la afirmación más correcta sobre este sistema?',
+      choices:[
+        {id:'a',text:'El sistema falló porque no tiene fase de almacenamiento. Todo sistema debe tenerla.'},
+        {id:'b',text:'El sistema funcionó correctamente. La llegada al otro móvil es la SALIDA. El almacenamiento es opcional en algunos sistemas.'},
+        {id:'c',text:'El sistema falló porque la SALIDA no está definida. Llegar al otro móvil no es una salida.'},
+        {id:'d',text:'El sistema tiene un error en la fase de proceso porque no procesó bien los datos.'},
+      ],
+      correctChoice:'b',
+      hints:[
+        '⚠ PISTA: No todos los sistemas tienen las cuatro fases de forma visible. ¿Qué es lo mínimo necesario?',
+        '⚠ PISTA: "La foto llegó al otro móvil" — ¿eso es un resultado que el usuario percibe? ¿Qué fase sería?',
+      ],
+    },
+  ]
+},
+
+// ─────────────────────────────────────────────────────
+//  MISIÓN 2 — "CAOS EN EL CHAT"
+//  Análisis de flujo de mensajes. 3 retos.
+// ─────────────────────────────────────────────────────
+{
+  id:2, title:'Caos en el chat', color:'var(--accent3)',
+  subtitle:'Ordenar y detectar fallos · 3 retos',
+  context:'El sistema de mensajería del instituto ha fallado. Los mensajes entre Eric, Javi y Sergio están mezclados y algunos ni siquiera llegaron. El técnico necesita reconstruir qué pasó en cada fase.',
+  steps:[
+    {
+      id:'2a', badge:'MISIÓN 2 · RETO A', badgeType:'green',
+      title:'El mensaje de Sergio', subtitle:'Ordenar fases del sistema',
+      type:'order', maxAttempts:3,
+      scenario:'Sergio envía un mensaje de voz a Javi. El sistema de mensajería registró cuatro eventos, pero los tiene en orden incorrecto.',
+      characters:[
+        {name:'SERGIO',cls:'sergio',text:'Grabé el audio, le di a enviar y Javi lo escuchó. El historial lo tiene guardado.'},
+        {name:'JAVI',cls:'javi',text:'Lo recibí, sí. Pero el log del sistema está completamente desordenado.'},
+      ],
+      task:'Ordena los cuatro eventos del sistema de PRIMERO a ÚLTIMO usando los botones ▲▼.',
+      items:[
+        {id:'o1',text:'🔊 Javi escucha el mensaje de voz en su móvil',correctPos:2},
+        {id:'o2',text:'🎙️ Sergio graba el audio y pulsa "Enviar"',correctPos:0},
+        {id:'o3',text:'📂 El historial guarda el mensaje enviado',correctPos:3},
+        {id:'o4',text:'📡 La app codifica y transmite el audio',correctPos:1},
+      ],
+      correctOrder:[1,3,0,2],
+      hints:[
+        '⚠ PISTA: ¿Qué hace Sergio primero? Eso es la ENTRADA.',
+        '⚠ PISTA: Antes de que el audio llegue, la app tiene que hacer algo internamente. ¿Qué fase es esa?',
+        '⚠ PISTA: Javi escuchando es la SALIDA. ¿Y el historial que queda guardado?',
+      ],
+    },
+    {
+      id:'2b', badge:'MISIÓN 2 · RETO B', badgeType:'green',
+      title:'El mensaje que no llegó', subtitle:'Localizar el módulo defectuoso',
+      type:'error_detect', maxAttempts:3,
+      scenario:'Eric envía una foto a Javi. Eric la selecciona y pulsa enviar (entrada). La app comprime y empaqueta la imagen (proceso). El historial de Eric registra "foto enviada" (almacenamiento). Pero Javi no recibe nada en su pantalla.',
+      characters:[
+        {name:'ERIC',cls:'eric',text:'Yo la envié. Mi historial lo dice. Pero Javi dice que no le llegó nada.'},
+        {name:'JAVI',cls:'javi',text:'Mi pantalla no mostró ninguna notificación ni foto.'},
+        {name:'SERGIO',cls:'sergio',text:'¿Y si el fallo está en el proceso? Quizás la compresión falló.'},
+      ],
+      task:'Haz clic en el bloque del sistema donde está el fallo.',
+      blocks:[
+        {id:'e',icon:'📎',name:'ENTRADA',desc:'Eric selecciona y envía la foto',ok:true},
+        {id:'p',icon:'⚙️',name:'PROCESO',desc:'App comprime y empaqueta',ok:true},
+        {id:'s',icon:'📲',name:'SALIDA',desc:'Foto llega a pantalla de Javi',ok:false},
+        {id:'a',icon:'💾',name:'ALMACENAMIENTO',desc:'Historial registra "enviada"',ok:true},
+      ],
+      correctBlock:'s',
+      hints:[
+        '⚠ PISTA: El almacenamiento dice "enviada", así que algo procesó bien. ¿Qué fase le corresponde a lo que Javi debería ver?',
+        '⚠ PISTA: Sergio sospecha del proceso, pero si el historial se guardó, el proceso funcionó. ¿Qué queda?',
+      ],
+    },
+    {
+      id:'2c', badge:'MISIÓN 2 · RETO C', badgeType:'green',
+      title:'Conectar los conceptos', subtitle:'Relacionar situaciones con fases',
+      type:'match', maxAttempts:3,
+      scenario:'El sistema de mensajería tiene varios componentes. El técnico necesita saber qué fase representa cada componente.',
+      characters:[
+        {name:'JAVI',cls:'javi',text:'Hay cuatro componentes del sistema y cuatro fases. Uno a uno.'},
+      ],
+      task:'Conecta cada componente con su fase correspondiente. Toca primero el componente (izquierda) y luego su fase (derecha).',
+      leftItems:[
+        {id:'ml1',text:'El usuario escribe el texto del mensaje'},
+        {id:'ml2',text:'La app cifra y empaqueta el mensaje'},
+        {id:'ml3',text:'El mensaje aparece en la pantalla del destinatario'},
+        {id:'ml4',text:'La conversación queda guardada en el historial'},
+      ],
+      rightItems:[
+        {id:'mr1',text:'⌨️ ENTRADA'},
+        {id:'mr2',text:'⚙️ PROCESO'},
+        {id:'mr3',text:'🖥️ SALIDA'},
+        {id:'mr4',text:'💾 ALMACENAMIENTO'},
+      ],
+      correctPairs:{ml1:'mr1',ml2:'mr2',ml3:'mr3',ml4:'mr4'},
+      hints:[
+        '⚠ PISTA: Empieza por el más obvio. ¿Qué hace el usuario para iniciar el sistema?',
+        '⚠ PISTA: "Cifrar y empaquetar" es una operación interna. ¿Qué fase realiza operaciones internas?',
+      ],
+    },
+  ]
+},
+
+// ─────────────────────────────────────────────────────
+//  MISIÓN 3 — "EL CAJERO Y LA ALARMA"
+//  Detección de errores y fases ocultas. 4 retos.
+// ─────────────────────────────────────────────────────
+{
+  id:3, title:'El cajero y la alarma', color:'var(--warn)',
+  subtitle:'Detección de errores · 4 retos',
+  context:'Dos sistemas distintos están fallando hoy. Un cajero automático y una alarma de móvil. Los tres técnicos tienen teorías distintas. Tú debes decidir quién tiene razón y por qué.',
+  steps:[
+    {
+      id:'3a', badge:'MISIÓN 3 · RETO A', badgeType:'warn',
+      title:'El cajero que no da dinero', subtitle:'Localizar el módulo defectuoso',
+      type:'error_detect', maxAttempts:3,
+      scenario:'Eric saca dinero de un cajero. Introduce tarjeta y PIN, selecciona 60€ y pulsa "Confirmar". El cajero verifica la cuenta, descuenta el importe y registra la operación. La pantalla dice "Operación completada". Pero los billetes nunca salen.',
+      characters:[
+        {name:'ERIC',cls:'eric',text:'Todo fue bien: introduje los datos, el cajero los procesó, el dinero salió de mi cuenta. Pero no tengo nada en la mano.'},
+        {name:'JAVI',cls:'javi',text:'El problema no está en la entrada ni en el proceso. Eso es seguro.'},
+        {name:'SERGIO',cls:'sergio',text:'Yo creo que el almacenamiento falló. El saldo no se actualizó bien.'},
+      ],
+      task:'Haz clic en el bloque donde está el fallo real del sistema.',
+      blocks:[
+        {id:'e',icon:'💳',name:'ENTRADA',desc:'Tarjeta + PIN + cantidad',ok:true},
+        {id:'p',icon:'⚙️',name:'PROCESO',desc:'Verificar y calcular',ok:true},
+        {id:'s',icon:'💵',name:'SALIDA',desc:'Entregar billetes físicos',ok:false},
+        {id:'a',icon:'💾',name:'ALMACENAMIENTO',desc:'Actualizar saldo en BD',ok:true},
+      ],
+      correctBlock:'s',
+      hints:[
+        '⚠ PISTA: El saldo sí se descontó (el almacenamiento funcionó). ¿Qué es lo único que no ocurrió?',
+        '⚠ PISTA: Sergio se equivoca. Lo que falta es algo físico que Eric debería haber recibido. ¿Qué fase produce resultados físicos?',
+      ],
+    },
+    {
+      id:'3b', badge:'MISIÓN 3 · RETO B', badgeType:'warn',
+      title:'¿Por qué se equivoca Sergio?', subtitle:'Razonar sobre el error',
+      type:'char_choice', maxAttempts:3,
+      scenario:'Sergio sigue insistiendo en que el fallo del cajero está en el almacenamiento. Dice: "Si el saldo no ha cambiado en mi app del banco, es que no se guardó bien".',
+      characters:[
+        {name:'SERGIO',cls:'sergio',text:'Mi app del banco sigue mostrando el saldo anterior. Eso prueba que el almacenamiento falló.'},
+        {name:'ERIC',cls:'eric',text:'Pero el recibo del cajero dice que la operación se completó y el dinero fue deducido.'},
+        {name:'JAVI',cls:'javi',text:'La app del banco puede tardar en actualizarse. No es prueba suficiente.'},
+      ],
+      task:'¿Por qué está equivocado Sergio en su razonamiento?',
+      choices:[
+        {id:'a',text:'Porque confunde SALIDA con ALMACENAMIENTO: el saldo visible en la app es una salida (lo que ve el usuario), no el almacenamiento real.'},
+        {id:'b',text:'Porque tiene razón parcialmente: el almacenamiento sí falló, pero también falló la salida.'},
+        {id:'c',text:'Porque el cajero siempre guarda bien los datos. El almacenamiento nunca falla.'},
+        {id:'d',text:'Porque el recibo del cajero es parte del proceso, no del almacenamiento.'},
+      ],
+      correctChoice:'a',
+      hints:[
+        '⚠ PISTA: Lo que Sergio "ve" en su app del banco, ¿qué fase del sistema representa para él?',
+        '⚠ PISTA: El ALMACENAMIENTO es donde los datos se guardan internamente. Lo que el usuario VE es la SALIDA.',
+      ],
+    },
+    {
+      id:'3c', badge:'MISIÓN 3 · RETO C', badgeType:'warn',
+      title:'La alarma silenciosa', subtitle:'Identificar la fase ausente',
+      type:'missing_phase', maxAttempts:3,
+      scenario:'Javi programó una alarma para las 7:00.\n\nLog del sistema:\n→ 07:00:00 — Lectura de hora del sistema [registrado]\n→ 07:00:00 — Comparación con hora programada: COINCIDENCIA [registrado]\n→ 07:00:01 — Registro de evento de alarma activada [guardado]\n\nJavi sigue durmiendo. Nunca sonó nada.',
+      characters:[
+        {name:'JAVI',cls:'javi',text:'El log dice que todo ocurrió. ¿Entonces por qué no me desperté?'},
+        {name:'SERGIO',cls:'sergio',text:'Quizás el log miente. A lo mejor la entrada falló y la hora no se leyó bien.'},
+        {name:'ERIC',cls:'eric',text:'El log es fiable. Hay entrada, proceso y almacenamiento. Mira bien qué no aparece.'},
+      ],
+      task:'¿Qué fase del sistema no aparece en el log y es la causa del fallo?',
+      choices:[
+        {id:'a',text:'Falta la ENTRADA: la hora no se leyó correctamente aunque el log lo indique.'},
+        {id:'b',text:'Falta el PROCESO: la comparación de horas no se realizó realmente.'},
+        {id:'c',text:'Falta la SALIDA: el sistema nunca produjo un resultado perceptible (sonido, vibración).'},
+        {id:'d',text:'Falta el ALMACENAMIENTO: el registro de la alarma no se guardó.'},
+      ],
+      correctChoice:'c',
+      hints:[
+        '⚠ PISTA: Eric dice que en el log hay entrada, proceso y almacenamiento. ¿Cuál de las cuatro fases NO menciona el log?',
+        '⚠ PISTA: Sergio está equivocado — el log es fiable. La fase que falta es la que produce algo que el usuario siente o percibe.',
+      ],
+    },
+    {
+      id:'3d', badge:'MISIÓN 3 · RETO D', badgeType:'warn',
+      title:'Redactar el informe', subtitle:'Aplicar el modelo completo',
+      type:'fill_blank', maxAttempts:4,
+      scenario:'El técnico jefe pide un informe escrito sobre la alarma fallida de Javi. Hay que rellenar los huecos con las fases correctas en el orden adecuado.',
+      task:'Completa el informe técnico. Usa solo: ENTRADA / PROCESO / SALIDA / ALMACENAMIENTO',
+      blanks:[
+        {id:'b3d1',step:1,desc:'La lectura de la hora por el sistema',correct:'ENTRADA'},
+        {id:'b3d2',step:2,desc:'La comparación entre hora actual y hora programada',correct:'PROCESO'},
+        {id:'b3d3',step:3,desc:'El sonido o vibración que debería despertar a Javi',correct:'SALIDA'},
+        {id:'b3d4',step:4,desc:'El registro del evento de alarma en el log',correct:'ALMACENAMIENTO'},
+      ],
+      hints:[
+        '⚠ PISTA: El paso 1 es lo que el sistema recibe del exterior. ¿Qué fase recibe datos del exterior?',
+        '⚠ PISTA: El paso 2 es una operación interna del sistema. ¿Qué fase hace operaciones internas?',
+        '⚠ PISTA: El paso 3 es lo que el usuario debería percibir. ¿Qué fase produce resultados para el usuario?',
+        '⚠ PISTA: El paso 4 es guardar información para después. ¿Qué fase guarda datos?',
+      ],
+    },
+  ]
+},
+
+// ─────────────────────────────────────────────────────
+//  MISIÓN 4 — "EL SUPERMERCADO Y EL ASISTENTE"
+//  Sistemas ambiguos y complejos. 4 retos.
+// ─────────────────────────────────────────────────────
+{
+  id:4, title:'El supermercado y el asistente', color:'var(--accent2)',
+  subtitle:'Sistemas ambiguos · 4 retos',
+  context:'Esta misión trabaja con sistemas más complejos donde hay elementos que pueden confundirse fácilmente. Sergio ha encontrado situaciones donde no está claro a qué fase pertenece cada cosa. ¿Puedes ayudarle?',
+  steps:[
+    {
+      id:'4a', badge:'MISIÓN 4 · RETO A', badgeType:'warn',
+      title:'El escáner del supermercado', subtitle:'Clasificar con distractor',
+      type:'classify4', maxAttempts:3,
+      scenario:'La cajera del supermercado pasa un producto por el escáner. El sistema lee el código, busca el precio, muestra el total en pantalla y registra la venta en el historial. Hay 5 elementos — uno NO pertenece a este sistema concreto.',
+      characters:[
+        {name:'ERIC',cls:'eric',text:'El láser lee el código. Eso arranca todo.'},
+        {name:'SERGIO',cls:'sergio',text:'Hay algo en la lista que no debería estar. Uno no forma parte de pasar un artículo por la caja.'},
+      ],
+      task:'Clasifica cada elemento. El DISTRACTOR va en su propia columna — no lo pongas en ninguna fase.',
+      items:[
+        {id:'s1',text:'🔴 El láser lee el código de barras',phase:'E'},
+        {id:'s2',text:'💰 El sistema busca el precio y calcula el total',phase:'P'},
+        {id:'s3',text:'🖥️ La pantalla muestra el precio al cliente',phase:'S'},
+        {id:'s4',text:'📋 La venta se registra en el historial del día',phase:'A'},
+        {id:'s5',text:'🌐 El sistema actualiza el inventario en la nube',phase:'X'},
+      ],
+      hasDistractor:true,
+      solution:{E:['s1'],P:['s2'],S:['s3'],A:['s4'],X:['s5']},
+      hints:[
+        '⚠ PISTA: El distractor es una acción que puede existir en el supermercado pero NO ocurre cada vez que se pasa un artículo.',
+        '⚠ PISTA: Actualizar el inventario en la nube es una operación separada, no parte de la caja básica.',
+      ],
+    },
+    {
+      id:'4b', badge:'MISIÓN 4 · RETO B', badgeType:'warn',
+      title:'El asistente de voz', subtitle:'Ordenar un sistema complejo',
+      type:'order', maxAttempts:3,
+      scenario:'Eric le habla a su asistente de voz: "Pon música de jazz". El asistente realiza varios pasos internos antes de que suene algo. El log está desordenado.',
+      characters:[
+        {name:'ERIC',cls:'eric',text:'Le hablé y sonó la música. Pero hay muchos pasos entre medio que no veo.'},
+        {name:'JAVI',cls:'javi',text:'El asistente tiene que procesar el audio antes de hacer nada. Eso tiene un orden muy concreto.'},
+      ],
+      task:'Ordena los 5 pasos del sistema de PRIMERO a ÚLTIMO.',
+      items:[
+        {id:'av1',text:'🔊 Los altavoces reproducen jazz',correctPos:3},
+        {id:'av2',text:'🎙️ El micrófono capta la voz de Eric',correctPos:0},
+        {id:'av3',text:'📝 El historial guarda "jazz" como preferencia',correctPos:4},
+        {id:'av4',text:'🔤 El sistema convierte el audio en texto',correctPos:1},
+        {id:'av5',text:'🔍 El sistema analiza el texto e identifica la orden',correctPos:2},
+      ],
+      correctOrder:[1,3,4,0,2],
+      hints:[
+        '⚠ PISTA: Lo primero es siempre la ENTRADA: ¿qué recibe el sistema?',
+        '⚠ PISTA: El proceso tiene dos pasos internos: convertir y luego analizar. ¿En qué orden?',
+        '⚠ PISTA: Sonido = SALIDA. Historial = ALMACENAMIENTO. ¿Qué va antes?',
+      ],
+    },
+    {
+      id:'4c', badge:'MISIÓN 4 · RETO C', badgeType:'warn',
+      title:'¿Salida o almacenamiento?', subtitle:'Distinguir dos fases difíciles',
+      type:'missing_phase', maxAttempts:3,
+      scenario:'Sergio tiene dudas con dos situaciones del asistente de voz:\n\nSituación A: El historial del asistente guarda que Eric pidió jazz.\nSituación B: Los altavoces reproducen la canción.\n\nSu amigo le dice: "Las dos son SALIDA, porque en las dos el sistema produce algo".',
+      characters:[
+        {name:'SERGIO',cls:'sergio',text:'Mi amigo dice que las dos son SALIDA. Yo no lo tengo claro.'},
+        {name:'JAVI',cls:'javi',text:'La clave está en para qué sirve cada una. ¿Para el usuario ahora o para el sistema después?'},
+      ],
+      task:'¿Cuál es la respuesta más correcta?',
+      choices:[
+        {id:'a',text:'Las dos son SALIDA porque en ambos casos el sistema produce un resultado.'},
+        {id:'b',text:'La situación A es ALMACENAMIENTO (guarda para el futuro) y la B es SALIDA (el usuario la percibe ahora).'},
+        {id:'c',text:'La situación A es PROCESO y la B es SALIDA, porque guardar datos es parte del proceso.'},
+        {id:'d',text:'Las dos son ALMACENAMIENTO porque guardan información del sistema.'},
+      ],
+      correctChoice:'b',
+      hints:[
+        '⚠ PISTA: Pregúntate: ¿para quién sirve cada resultado? ¿Para el usuario en este momento o para el sistema en el futuro?',
+        '⚠ PISTA: La SALIDA es lo que el usuario percibe ahora. El ALMACENAMIENTO es lo que el sistema guarda para usar después.',
+      ],
+    },
+    {
+      id:'4d', badge:'MISIÓN 4 · RETO D', badgeType:'warn',
+      title:'Conectar sistemas reales', subtitle:'Relacionar ejemplos con fases',
+      type:'match', maxAttempts:3,
+      scenario:'El técnico jefe quiere comprobar si entiendes el modelo aplicado a situaciones variadas. Ha preparado cuatro ejemplos mezclados.',
+      characters:[
+        {name:'ERIC',cls:'eric',text:'Hay ejemplos de cámara, cajero, alarma y asistente mezclados. Hay que organizarlos.'},
+      ],
+      task:'Conecta cada ejemplo de la izquierda con la fase que representa (derecha).',
+      leftItems:[
+        {id:'rm1',text:'El PIN que introduces en el cajero'},
+        {id:'rm2',text:'El sonido de la alarma del móvil'},
+        {id:'rm3',text:'La app comprime la imagen antes de enviarla'},
+        {id:'rm4',text:'El historial de conversación en WhatsApp'},
+      ],
+      rightItems:[
+        {id:'rr1',text:'⌨️ ENTRADA'},
+        {id:'rr2',text:'🖥️ SALIDA'},
+        {id:'rr3',text:'⚙️ PROCESO'},
+        {id:'rr4',text:'💾 ALMACENAMIENTO'},
+      ],
+      correctPairs:{rm1:'rr1',rm2:'rr2',rm3:'rr3',rm4:'rr4'},
+      hints:[
+        '⚠ PISTA: El PIN es algo que el usuario introduce para que el sistema lo reciba. ¿Qué fase recibe datos del exterior?',
+        '⚠ PISTA: El sonido de la alarma es algo que el usuario percibe. ¿Qué fase produce resultados perceptibles?',
+      ],
+    },
+  ]
+},
+
+// ─────────────────────────────────────────────────────
+//  MISIÓN 5 — "EL GRAN DIAGNÓSTICO"
+//  Síntesis, ambigüedad máxima, reflexión. 4 retos.
+// ─────────────────────────────────────────────────────
+{
+  id:5, title:'El gran diagnóstico', color:'var(--danger)',
+  subtitle:'Síntesis y reflexión · 4 retos',
+  context:'Esta misión es la más compleja. Los tres técnicos tienen que diagnosticar sistemas con información parcial, tomar decisiones con incertidumbre y demostrar que realmente entienden el modelo — no solo lo memorizan.',
+  steps:[
+    {
+      id:'5a', badge:'MISIÓN 5 · RETO A', badgeType:'danger',
+      title:'El editor de vídeo roto', subtitle:'Diagnóstico con información incompleta',
+      type:'char_choice', maxAttempts:3,
+      scenario:'Sergio usa un editor de vídeo:\n→ Abrió un archivo de vídeo ✓\n→ Aplicó un filtro de color ✓\n→ El programa se cerró inesperadamente\n→ El archivo exportado no existe en el disco\n→ No sabe si llegó a ver la previsualización antes del cierre',
+      characters:[
+        {name:'ERIC',cls:'eric',text:'La entrada y el proceso funcionaron. Eso está claro. El fallo está después.'},
+        {name:'JAVI',cls:'javi',text:'Si el archivo no existe, el almacenamiento falló. Simple.'},
+        {name:'SERGIO',cls:'sergio',text:'Pero yo no sé si vi la previsualización. Si no la vi, también pudo fallar la salida.'},
+      ],
+      task:'¿Cuál es el análisis más honesto con los datos disponibles?',
+      choices:[
+        {id:'a',text:'Javi tiene razón: el almacenamiento falló porque el archivo no existe.'},
+        {id:'b',text:'Sergio tiene razón: el fallo está en la salida porque no hubo previsualización.'},
+        {id:'c',text:'No se puede determinar con certeza: el fallo podría estar en la salida O en el almacenamiento. La entrada y el proceso sí funcionaron.'},
+        {id:'d',text:'Eric se equivoca: la entrada o el proceso también pudieron fallar.'},
+      ],
+      correctChoice:'c',
+      hints:[
+        '⚠ PISTA: Javi asume que es el almacenamiento, pero Sergio no recuerda si vio la previsualización. ¿Puede Javi estar seguro?',
+        '⚠ PISTA: Con información incompleta, la respuesta honesta reconoce la incertidumbre en lugar de afirmar algo sin pruebas.',
+      ],
+    },
+    {
+      id:'5b', badge:'MISIÓN 5 · RETO B', badgeType:'danger',
+      title:'Verdadero/falso avanzado', subtitle:'Afirmaciones complejas sobre el modelo',
+      type:'truefalse', maxAttempts:3,
+      scenario:'El técnico jefe ha preparado seis afirmaciones avanzadas sobre el modelo de sistemas informáticos. Algunas son sutilmente incorrectas.',
+      characters:[
+        {name:'JAVI',cls:'javi',text:'Este grupo es más difícil. Hay que pensar bien cada afirmación.'},
+      ],
+      task:'Indica si cada afirmación es VERDADERA o FALSA.',
+      statements:[
+        {id:'adv1',text:'Todo sistema informático tiene obligatoriamente las cuatro fases: entrada, proceso, salida y almacenamiento.',correct:false},
+        {id:'adv2',text:'Un sistema puede tener varias entradas y varias salidas al mismo tiempo.',correct:true},
+        {id:'adv3',text:'El almacenamiento siempre ocurre después de la salida.',correct:false},
+        {id:'adv4',text:'La misma información puede ser salida para un usuario y almacenamiento para el sistema.',correct:true},
+        {id:'adv5',text:'Un sistema sin salida no es útil para el usuario, aunque procese datos correctamente.',correct:true},
+        {id:'adv6',text:'El proceso siempre transforma los datos de entrada en datos de salida directamente, sin pasos intermedios.',correct:false},
+      ],
+      hints:[
+        '⚠ PISTA: ¿El almacenamiento SIEMPRE va después de la salida? Piensa en sistemas donde se guarda antes de mostrar.',
+        '⚠ PISTA: ¿Todo sistema necesita las cuatro fases? Piensa en un sistema muy simple.',
+        '⚠ PISTA: ¿El proceso siempre va directamente de entrada a salida? ¿No puede tener pasos intermedios?',
+      ],
+    },
+    {
+      id:'5c', badge:'MISIÓN 5 · RETO C', badgeType:'danger',
+      title:'Un sistema desconocido', subtitle:'Aplicar el modelo a algo nuevo',
+      type:'classify4', maxAttempts:3,
+      scenario:'Eric ha encontrado la descripción de un sistema que no ha estudiado antes: un semáforo inteligente.\n\nEl semáforo tiene sensores de tráfico, un microcontrolador que decide cuándo cambiar, luces visibles para los conductores y un registro central que guarda el tiempo de cada ciclo.\n\nHay 5 elementos — uno es un DISTRACTOR.',
+      characters:[
+        {name:'ERIC',cls:'eric',text:'Nunca hemos trabajado con semáforos. Pero el modelo es el mismo.'},
+        {name:'SERGIO',cls:'sergio',text:'Si entiendes las fases, puedes analizar cualquier sistema. Eso es lo importante.'},
+      ],
+      task:'Clasifica los elementos del semáforo. El distractor va en su columna propia.',
+      items:[
+        {id:'sem1',text:'📡 Sensor detecta la densidad de tráfico',phase:'E'},
+        {id:'sem2',text:'🧠 Microcontrolador calcula el tiempo de cambio',phase:'P'},
+        {id:'sem3',text:'🚦 Las luces cambian de color para los conductores',phase:'S'},
+        {id:'sem4',text:'📊 El registro central guarda los tiempos de cada ciclo',phase:'A'},
+        {id:'sem5',text:'🔧 El técnico reprograma el semáforo cada 6 meses',phase:'X'},
+      ],
+      hasDistractor:true,
+      solution:{E:['sem1'],P:['sem2'],S:['sem3'],A:['sem4'],X:['sem5']},
+      hints:[
+        '⚠ PISTA: El modelo es el mismo que siempre. ¿Qué recibe el sistema del exterior? ¿Qué procesa internamente?',
+        '⚠ PISTA: El distractor es algo real pero externo al funcionamiento automático del semáforo.',
+      ],
+    },
+    {
+      id:'5d', badge:'MISIÓN 5 · RETO D — JEFE FINAL', badgeType:'danger',
+      title:'El informe definitivo', subtitle:'Análisis completo y razonado',
+      type:'fill_blank', maxAttempts:4,
+      scenario:'El técnico jefe pide el informe final de la misión. Hay que demostrar que dominas el modelo completo aplicado al semáforo inteligente del reto anterior.',
+      task:'Completa el informe con ENTRADA / PROCESO / SALIDA / ALMACENAMIENTO',
+      blanks:[
+        {id:'bfin1',step:1,desc:'El sensor detectando tráfico',correct:'ENTRADA'},
+        {id:'bfin2',step:2,desc:'El microcontrolador calculando el tiempo de ciclo',correct:'PROCESO'},
+        {id:'bfin3',step:3,desc:'Las luces que ven los conductores',correct:'SALIDA'},
+        {id:'bfin4',step:4,desc:'El registro central de tiempos de ciclo',correct:'ALMACENAMIENTO'},
+      ],
+      hints:[
+        '⚠ PISTA: El sensor es lo que el sistema recibe del mundo real. ¿Qué fase recibe datos del exterior?',
+        '⚠ PISTA: Calcular es una operación interna. ¿Qué fase realiza operaciones internas?',
+        '⚠ PISTA: Las luces son lo que los usuarios (conductores) perciben. ¿Qué fase produce resultados perceptibles?',
+        '⚠ PISTA: El registro guarda datos para análisis futuro. ¿Qué fase guarda datos?',
+      ],
+    },
+  ]
+},
+]; // end MISSIONS
+
+// ══════════════════════════════════════════════════════════
+//  REFLECTION QUESTIONS (pantalla final)
+// ══════════════════════════════════════════════════════════
+const REFLECTIONS = [
+  {
+    id:'r1',
+    q:'Tu móvil recibe una llamada mientras escuchas música. El sistema tiene que hacer dos cosas a la vez: pausar la música y mostrar la llamada entrante. ¿Cómo clasificarías "mostrar la llamada en pantalla"?',
+    options:[
+      {id:'a',text:'Es ALMACENAMIENTO porque el sistema guarda quién llama.'},
+      {id:'b',text:'Es SALIDA porque es un resultado que el usuario percibe en ese momento.'},
+      {id:'c',text:'Es ENTRADA porque la llamada entra al sistema.'},
+      {id:'d',text:'Es PROCESO porque el sistema está procesando dos cosas a la vez.'},
+    ],
+    correct:'b',
+    explanation:'Mostrar la llamada en pantalla es la SALIDA — es el resultado perceptible para el usuario en ese momento. La llamada que "entra" es la ENTRADA, y el sistema decidiendo qué hacer es el PROCESO. El registro en el historial de llamadas sería el ALMACENAMIENTO.',
+  },
+  {
+    id:'r2',
+    q:'En una consulta médica, el médico habla con el paciente, diagnostica la enfermedad y lo escribe en la historia clínica. Un estudiante dice: "Escribir en la historia clínica es la SALIDA porque el médico produce un resultado". ¿Está en lo correcto?',
+    options:[
+      {id:'a',text:'Sí, tiene razón. Escribir algo siempre es una salida.'},
+      {id:'b',text:'No. Escribir en la historia clínica es ALMACENAMIENTO porque guarda los datos para consultas futuras.'},
+      {id:'c',text:'Depende: si el médico lo ve mientras escribe, es SALIDA; si no lo ve, es ALMACENAMIENTO.'},
+      {id:'d',text:'Es PROCESO porque el médico está procesando la información del paciente.'},
+    ],
+    correct:'b',
+    explanation:'El estudiante confunde SALIDA con ALMACENAMIENTO. La SALIDA sería el diagnóstico verbal que el médico da al paciente (lo que percibe ahora). Escribir en la historia clínica es ALMACENAMIENTO porque su función es guardar esa información para el futuro, no producir un resultado inmediato para el usuario.',
+  },
+  {
+    id:'r3',
+    q:'Un sistema de traducción automática recibe texto en español, lo traduce al inglés y muestra la traducción. Javi dice que el sistema tiene TRES fases: entrada, proceso y salida. Sergio dice que falta el almacenamiento. ¿Quién tiene razón?',
+    options:[
+      {id:'a',text:'Sergio tiene razón: todo sistema necesita almacenamiento para funcionar.'},
+      {id:'b',text:'Javi tiene razón: no todo sistema necesita las cuatro fases. Si no guarda nada, puede funcionar con solo tres.'},
+      {id:'c',text:'Los dos tienen razón: el almacenamiento está implícito aunque no se vea.'},
+      {id:'d',text:'Ninguno: un sistema de traducción siempre tiene las cuatro fases.'},
+    ],
+    correct:'b',
+    explanation:'Javi tiene razón. El almacenamiento no es obligatorio en todos los sistemas. Un sistema de traducción en tiempo real puede funcionar perfectamente con entrada → proceso → salida sin guardar nada. El almacenamiento aparece cuando el sistema necesita conservar datos para uso futuro, pero no es una fase universal.',
+  },
+  {
+    id:'r4',
+    q:'Eric propone esta regla: "Si el usuario lo percibe con algún sentido (vista, oído, tacto), es SALIDA". ¿Es esta regla siempre correcta?',
+    options:[
+      {id:'a',text:'Sí, es perfecta. Todo lo que el usuario percibe es SALIDA.'},
+      {id:'b',text:'Casi, pero no siempre: la ENTRADA también puede ser algo que el usuario percibe (ej: leer datos en pantalla para introducirlos). La clave es si el sistema produce ese resultado o si lo recibe.'},
+      {id:'c',text:'No, está completamente equivocado. La SALIDA no tiene que ver con los sentidos.'},
+      {id:'d',text:'Solo funciona para la vista y el oído, no para el tacto.'},
+    ],
+    correct:'b',
+    explanation:'La regla de Eric es útil pero incompleta. Lo correcto es preguntarse: ¿el sistema produce este resultado (SALIDA) o lo recibe del exterior (ENTRADA)? Un usuario puede percibir la pantalla de entrada de datos — ahí está percibiendo algo, pero eso no es la salida del sistema, sino la interfaz de entrada.',
+  },
+];
+
+// ══════════════════════════════════════════════════════════
+//  GAME STATE
+// ══════════════════════════════════════════════════════════
+let currentMission=0, currentStep=0;
+let totalAttempts=0, startTime=null, timerInterval=null;
+let classifySelected=null;
+let matchSelectedLeft=null, matchPairs={};
+let tfAnswers={};
+let currentBlock=null, currentChoice=null, hintIndex=0, attemptsThisStep=0;
+
+const TOTAL_MISSIONS=MISSIONS.length;
+
+function totalSteps(){return MISSIONS.reduce((a,m)=>a+m.steps.length,0);}
+function completedSteps(){
+  let c=0;
+  for(let i=0;i<currentMission;i++)c+=MISSIONS[i].steps.length;
+  c+=currentStep;
+  return c;
+}
+
+// ══════════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════════
+function init(){
+  buildIntro();
+}
+
+function buildIntro(){
+  const el=document.getElementById('intro-screen');
+  el.innerHTML=`
+    <div class="intro-title">SISTEMA_<span>ROTO</span></div>
+    <div class="intro-subtitle">Escape Room Digital · Sistemas Informáticos · 1º Bachillerato</div>
+    <div class="intro-diagram">
+      <div class="intro-block e"><div class="ib-icon">⌨️</div><div class="ib-name">ENTRADA</div></div>
+      <div class="intro-arrow">→</div>
+      <div class="intro-block p"><div class="ib-icon">⚙️</div><div class="ib-name">PROCESO</div></div>
+      <div class="intro-arrow">→</div>
+      <div class="intro-block s"><div class="ib-icon">🖥️</div><div class="ib-name">SALIDA</div></div>
+      <div class="intro-arrow">→</div>
+      <div class="intro-block a"><div class="ib-icon">💾</div><div class="ib-name">ALMACENAMIENTO</div></div>
+    </div>
+    <div class="intro-lore">
+      <strong>⚠ ALERTA DE SISTEMA — 07:42:13</strong><br><br>
+      El sistema central del instituto ha sufrido una <strong>corrupción crítica</strong>.<br>
+      Los técnicos Eric, Javi y Sergio necesitan tu ayuda para diagnosticar 5 casos reales.<br>
+      Cada caso tiene varios retos. Algunos son ambiguos. Algunos tienen información incompleta.<br><br>
+      <strong>TU MISIÓN:</strong> Completar las 5 misiones y demostrar que dominas el modelo<br>
+      Entrada → Proceso → Salida → Almacenamiento.
+    </div>
+    <div style="font-family:var(--font-mono);font-size:.75rem;color:var(--text-dim);margin-bottom:18px;">
+      ⏱ Duración estimada: <strong style="color:var(--accent)">45–55 minutos</strong> &nbsp;·&nbsp; 
+      🧩 <strong style="color:var(--accent)">${totalSteps()} retos</strong> en 5 misiones
+    </div>
+    <div class="team-intro">
+      <div class="team-card eric"><div class="tc-avatar">👨‍💻</div><div class="tc-name">ERIC</div><div class="tc-role">Especialista en Entrada</div></div>
+      <div class="team-card javi"><div class="team-card javi"><div class="tc-avatar">🧑‍🔧</div><div class="tc-name">JAVI</div><div class="tc-role">Analista de Procesos</div></div></div>
+      <div class="team-card sergio"><div class="tc-avatar">👨‍💼</div><div class="tc-name">SERGIO</div><div class="tc-role">Responsable de Almacenamiento</div></div>
+    </div>
+    <button class="btn btn-primary" onclick="startGame()" style="font-size:.72rem;padding:14px 38px;">▶ INICIAR DIAGNÓSTICO</button>
+  `;
+}
+
+function startGame(){
+  document.getElementById('mission-bar').style.display='block';
+  buildMissionNodes();
+  startTime=Date.now();
+  startTimer();
+  showMissionIntro(0);
+}
+
+function startTimer(){
+  timerInterval=setInterval(()=>{
+    const e=Math.floor((Date.now()-startTime)/1000);
+    const m=String(Math.floor(e/60)).padStart(2,'0');
+    const s=String(e%60).padStart(2,'0');
+    document.getElementById('time-display').textContent=m+':'+s;
+  },1000);
+}
+
+function buildMissionNodes(){
+  const c=document.getElementById('mission-nodes');
+  c.innerHTML='';
+  MISSIONS.forEach((m,i)=>{
+    const n=document.createElement('div');
+    n.className='m-node'+(i===0?' active':'');
+    n.id='mnode-'+i;
+    n.innerHTML=`<div class="mn-num">${i+1}</div><div class="mn-label">${m.title.split(' ').slice(0,2).join(' ')}</div>`;
+    c.appendChild(n);
+  });
+}
+
+function updateMissionProgress(){
+  const fill=document.getElementById('mission-fill');
+  const label=document.getElementById('mission-bar-label');
+  const steps=document.getElementById('mission-bar-steps');
+  const pct=(completedSteps()/totalSteps())*100;
+  fill.style.width=pct+'%';
+  label.textContent=`MISIÓN ${currentMission+1} DE ${TOTAL_MISSIONS}`;
+  const ch=MISSIONS[currentMission];
+  steps.textContent=`Reto ${currentStep+1}/${ch.steps.length}`;
+  for(let i=0;i<currentMission;i++){
+    const n=document.getElementById('mnode-'+i);
+    if(n){n.className='m-node done';n.innerHTML=`<div class="mn-num">✓</div>`;}
+  }
+  const cur=document.getElementById('mnode-'+currentMission);
+  if(cur)cur.className='m-node active';
+}
+
+// ══════════════════════════════════════════════════════════
+//  MISSION INTRO
+// ══════════════════════════════════════════════════════════
+function showScreen(id){
+  ['intro-screen','mission-intro-screen','challenge-screen','final-screen'].forEach(s=>{
+    document.getElementById(s).classList.remove('active');
+  });
+  document.getElementById(id).classList.add('active');
+}
+
+function showMissionIntro(missionIdx){
+  currentMission=missionIdx;
+  currentStep=0;
+  updateMissionProgress();
+  const m=MISSIONS[missionIdx];
+  const el=document.getElementById('mission-intro-screen');
+  const chips=m.steps.map((s,i)=>`<div class="mi-step-chip ${i===0?'active-chip':''}">Reto ${i+1}</div>`).join('');
+  el.innerHTML=`
+    <div class="mi-number">MISIÓN ${missionIdx+1} DE ${TOTAL_MISSIONS}</div>
+    <div class="mi-title" style="color:${m.color}">${m.title}</div>
+    <div class="mi-subtitle">${m.subtitle}</div>
+    <div class="mi-context">${m.context}</div>
+    <div style="font-family:var(--font-mono);font-size:.65rem;color:var(--text-dim);margin-bottom:12px;">RETOS DE ESTA MISIÓN:</div>
+    <div class="mi-steps-preview">${chips}</div>
+    <button class="btn btn-primary" onclick="startMission()" style="margin-top:10px;">▶ COMENZAR MISIÓN ${missionIdx+1}</button>
+  `;
+  showScreen('mission-intro-screen');
+}
+
+function startMission(){
+  loadStep(currentMission,0);
+}
+
+// ══════════════════════════════════════════════════════════
+//  STEP LOADER
+// ══════════════════════════════════════════════════════════
+function loadStep(mIdx,sIdx){
+  currentMission=mIdx; currentStep=sIdx;
+  updateMissionProgress();
+  resetStepState();
+  const step=MISSIONS[mIdx].steps[sIdx];
+  const container=document.getElementById('challenge-content');
+  container.innerHTML=buildStepHTML(step);
+  showScreen('challenge-screen');
+}
+
+function resetStepState(){
+  classifySelected=null; matchSelectedLeft=null; matchPairs={};
+  tfAnswers={}; currentBlock=null; currentChoice=null;
+  hintIndex=0; attemptsThisStep=0;
+}
+
+function buildStepHTML(step){
+  const m=MISSIONS[currentMission];
+  const totalS=m.steps.length;
+  // Step dots
+  let dots='<div class="step-dots">';
+  for(let i=0;i<totalS;i++){
+    const cls=i<currentStep?'done':i===currentStep?'active':'';
+    dots+=`<div class="step-dot ${cls}"></div>`;
+  }
+  dots+=`<span class="step-label">Reto ${currentStep+1} de ${totalS}</span></div>`;
+
+  let html=`${dots}
+  <div class="panel">
+    <div class="panel-corner tl"></div><div class="panel-corner tr"></div>
+    <div class="panel-corner bl"></div><div class="panel-corner br"></div>
+    <div class="challenge-header">
+      <span class="challenge-badge ${step.badgeType||''}">${step.badge}</span>
+    </div>
+    <div class="challenge-title">${step.title}</div>
+    <div class="challenge-subtitle">${step.subtitle}</div>
+  </div>`;
+
+  if(step.scenario){
+    html+=`<div class="scenario"><div class="scenario-label">⬡ Situación del sistema</div>${step.scenario.replace(/\n/g,'<br>')}</div>`;
+  }
+  if(step.characters&&step.characters.length){
+    html+=`<div class="characters">`;
+    for(const c of step.characters){
+      html+=`<div class="char-bubble ${c.cls}"><div class="char-name ${c.cls}">${c.name}</div><div>${c.text}</div></div>`;
+    }
+    html+=`</div>`;
+  }
+  html+=`<div class="task-box"><span class="prefix">▶ TU MISIÓN</span>${step.task}</div>`;
+
+  if(step.type==='classify4') html+=buildClassify4(step);
+  else if(step.type==='order') html+=buildOrder(step);
+  else if(step.type==='error_detect') html+=buildErrorDetect(step);
+  else if(step.type==='missing_phase'||step.type==='char_choice') html+=buildChoices(step);
+  else if(step.type==='fill_blank') html+=buildFillBlank(step);
+  else if(step.type==='truefalse') html+=buildTrueFalse(step);
+  else if(step.type==='match') html+=buildMatch(step);
+
+  html+=`<div id="feedback-panel" class="feedback-panel"></div>`;
+  html+=`<div class="btn-actions">
+    <button class="btn btn-primary" id="submit-btn" onclick="submitAnswer()">VERIFICAR SISTEMA</button>
+    <button class="btn btn-warn" id="hint-btn" onclick="showHint()">📡 PEDIR PISTA</button>
+    <div class="attempts-counter">Intentos: <span id="att-count">0</span> / ${step.maxAttempts}</div>
+  </div>`;
+  return html;
+}
+
+// ══════════════════════════════════════════════════════════
+//  BUILDERS
+// ══════════════════════════════════════════════════════════
+function buildClassify4(step){
+  const cols=step.hasDistractor
+    ?[
+      {key:'E',label:'⌨️ ENTRADA',cls:'col-e'},
+      {key:'P',label:'⚙️ PROCESO',cls:'col-p'},
+      {key:'S',label:'🖥️ SALIDA',cls:'col-s'},
+      {key:'A',label:'💾 ALMACENAMIENTO',cls:'col-a'},
+      {key:'X',label:'🚫 DISTRACTOR',cls:'col-x'},
+    ]
+    :[
+      {key:'E',label:'⌨️ ENTRADA',cls:'col-e'},
+      {key:'P',label:'⚙️ PROCESO',cls:'col-p'},
+      {key:'S',label:'🖥️ SALIDA',cls:'col-s'},
+      {key:'A',label:'💾 ALMACENAMIENTO',cls:'col-a'},
+    ];
+
+  const shuffled=[...step.items].sort(()=>Math.random()-.5);
+  let html=`<div class="instr-bar"><strong>INSTRUCCIONES:</strong> 1) Toca un elemento para seleccionarlo (se resalta). 2) Toca la columna destino para colocarlo. Puedes moverlo tocándolo de nuevo.</div>`;
+  html+=`<div class="pool-area"><div class="pool-label">📦 Banco de elementos</div><div class="pool-items" id="pool" onclick="classifyZoneClick('pool')">`;
+  for(const item of shuffled){
+    html+=`<div class="drag-item" id="${item.id}" data-zone="pool" onclick="classifyItemClick(event,'${item.id}','pool')">${item.text}</div>`;
+  }
+  html+=`</div></div>`;
+  const gridCls=step.hasDistractor?'classify-grid cols5':'classify-grid';
+  html+=`<div class="${gridCls}">`;
+  for(const col of cols){
+    html+=`<div class="classify-col ${col.cls}" onclick="classifyZoneClick('col-${col.key}')">
+      <div class="classify-col-label">${col.label}</div>
+      <div class="classify-items" id="col-${col.key}" data-phase="${col.key}" onclick="event.stopPropagation();classifyZoneClick('col-${col.key}')"></div>
+    </div>`;
+  }
+  html+=`</div>`;
+  return html;
+}
+
+function buildOrder(step){
+  const shuffled=[...step.items].sort(()=>Math.random()-.5);
+  let html=`<div class="instr-bar"><strong>INSTRUCCIONES:</strong> Usa los botones <strong>▲ ▼</strong> para mover cada paso. Ordénalos de PRIMERO (arriba) a ÚLTIMO (abajo).</div>`;
+  html+=`<div id="order-list">`;
+  shuffled.forEach((item,i)=>{
+    html+=`<div class="order-item" id="oi-${item.id}" data-id="${item.id}">
+      <div style="display:flex;flex-direction:column;gap:2px;margin-right:8px;">
+        <button class="order-btn-move" onclick="orderMove('${item.id}',-1)">▲</button>
+        <button class="order-btn-move" onclick="orderMove('${item.id}',1)">▼</button>
+      </div>
+      <span class="order-pos">${i+1}</span>
+      <span style="flex:1">${item.text}</span>
+    </div>`;
+  });
+  html+=`</div>`;
+  return html;
+}
+
+function buildErrorDetect(step){
+  let html=`<div class="system-diagram">`;
+  step.blocks.forEach((b,i)=>{
+    html+=`<div class="sys-block" id="block-${b.id}" onclick="selectBlock('${b.id}')">
+      <span class="block-icon">${b.icon}</span>
+      <div class="block-name">${b.name}</div>
+      <div class="block-desc">${b.desc}</div>
+    </div>`;
+    if(i<step.blocks.length-1)html+=`<div class="sys-arrow">→</div>`;
+  });
+  html+=`</div><div style="font-family:var(--font-mono);font-size:.68rem;color:var(--text-dim);margin-bottom:16px;">Haz clic en el bloque donde está el fallo del sistema.</div>`;
+  return html;
+}
+
+function buildChoices(step){
+  let html=`<div class="choices">`;
+  for(const c of step.choices){
+    html+=`<button class="choice-btn" id="choice-${c.id}" onclick="selectChoice('${c.id}')">
+      <span class="choice-id">${c.id.toUpperCase()}.</span><span>${c.text}</span>
+    </button>`;
+  }
+  html+=`</div>`;
+  return html;
+}
+
+function buildFillBlank(step){
+  // Shuffle the blanks for display
+  const shuffled=[...step.blanks].sort(()=>Math.random()-.5);
+  let html=`<div style="background:var(--bg);border:1px solid var(--border);padding:18px;margin-bottom:18px;font-family:var(--font-mono);font-size:.8rem;line-height:2.4;">
+    <div style="font-family:var(--font-display);font-size:.58rem;letter-spacing:.15em;color:var(--text-dim);margin-bottom:10px;">INFORME TÉCNICO — RELLENA LOS HUECOS</div>`;
+  for(const b of shuffled){
+    html+=`<div class="term-line" id="termline-${b.id}">
+      <span class="tl-label">PASO ${b.step}:</span>
+      <span style="flex:1">${b.desc} →</span>
+      <input class="fill-blank" id="${b.id}" type="text" placeholder="___" maxlength="20" autocomplete="off" spellcheck="false">
+    </div>`;
+  }
+  html+=`</div>`;
+  html+=`<div style="font-family:var(--font-mono);font-size:.68rem;color:var(--text-dim);margin-bottom:16px;">
+    Palabras válidas: <span class="phase-tag phase-e">ENTRADA</span> &nbsp;
+    <span class="phase-tag phase-p">PROCESO</span> &nbsp;
+    <span class="phase-tag phase-s">SALIDA</span> &nbsp;
+    <span class="phase-tag phase-a">ALMACENAMIENTO</span>
+  </div>`;
+  return html;
+}
+
+function buildTrueFalse(step){
+  let html=`<div class="instr-bar"><strong>INSTRUCCIONES:</strong> Para cada afirmación, pulsa <strong>V</strong> (verdadero) o <strong>F</strong> (falso).</div>`;
+  html+=`<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px;">`;
+  for(const s of step.statements){
+    html+=`<div class="tf-pair">
+      <div class="tf-stmt">${s.text}</div>
+      <div class="tf-btns">
+        <button class="tf-btn v" id="tf-v-${s.id}" onclick="tfSelect('${s.id}',true)">V</button>
+        <button class="tf-btn f" id="tf-f-${s.id}" onclick="tfSelect('${s.id}',false)">F</button>
+      </div>
+    </div>`;
+  }
+  html+=`</div>`;
+  return html;
+}
+
+function buildMatch(step){
+  // Shuffle right items
+  const shuffledRight=[...step.rightItems].sort(()=>Math.random()-.5);
+  let html=`<div class="instr-bar"><strong>INSTRUCCIONES:</strong> Toca un elemento de la izquierda (se resalta) y luego su pareja de la derecha.</div>`;
+  html+=`<div class="match-area">
+    <div class="match-col">
+      <div class="match-col-label">Situación</div>`;
+  for(const item of step.leftItems){
+    html+=`<div class="match-item" id="ml-${item.id}" onclick="matchSelectLeft('${item.id}')">${item.text}</div>`;
+  }
+  html+=`</div><div class="match-col">
+      <div class="match-col-label">Fase del sistema</div>`;
+  for(const item of shuffledRight){
+    html+=`<div class="match-item" id="mr-${item.id}" onclick="matchSelectRight('${item.id}')">${item.text}</div>`;
+  }
+  html+=`</div></div>
+  <div id="match-status" style="font-family:var(--font-mono);font-size:.68rem;color:var(--text-dim);margin-bottom:16px;">
+    Pares conectados: <span id="match-count">0</span> / ${step.leftItems.length}
+  </div>`;
+  return html;
+}
+
+// ══════════════════════════════════════════════════════════
+//  INTERACTIONS
+// ══════════════════════════════════════════════════════════
+
+// CLASSIFY
+function classifyItemClick(e,itemId,zone){
+  e.stopPropagation();
+  const el=document.getElementById(itemId);
+  if(!el)return;
+  if(classifySelected&&classifySelected.id===itemId){
+    el.classList.remove('selected-classify');
+    classifySelected=null;return;
+  }
+  if(classifySelected){
+    const prev=document.getElementById(classifySelected.id);
+    if(prev)prev.classList.remove('selected-classify');
+  }
+  el.classList.add('selected-classify');
+  classifySelected={id:itemId,fromZone:zone};
+}
+function classifyZoneClick(zoneId){
+  if(!classifySelected)return;
+  const {id:itemId}=classifySelected;
+  const el=document.getElementById(itemId);
+  if(!el)return;
+  const target=document.getElementById(zoneId);
+  if(!target)return;
+  el.classList.remove('selected-classify');
+  el.classList.add('placed');
+  el.setAttribute('data-zone',zoneId);
+  el.onclick=(e)=>{e.stopPropagation();classifyItemClick(e,itemId,zoneId);};
+  target.appendChild(el);
+  classifySelected=null;
+}
+
+// ORDER
+function orderMove(itemId,dir){
+  const list=document.getElementById('order-list');
+  const items=[...list.querySelectorAll('.order-item')];
+  const idx=items.findIndex(el=>el.dataset.id===itemId);
+  const newIdx=idx+dir;
+  if(newIdx<0||newIdx>=items.length)return;
+  if(dir===-1)list.insertBefore(items[idx],items[newIdx]);
+  else list.insertBefore(items[newIdx],items[idx]);
+  [...list.querySelectorAll('.order-item')].forEach((el,i)=>{el.querySelector('.order-pos').textContent=i+1;});
+  const moved=document.getElementById('oi-'+itemId);
+  if(moved){moved.style.borderColor='var(--accent)';moved.style.background='#00e5ff0a';setTimeout(()=>{moved.style.borderColor='';moved.style.background='';},280);}
+}
+
+// BLOCK
+function selectBlock(id){
+  document.querySelectorAll('.sys-block').forEach(b=>b.classList.remove('selected-block'));
+  const el=document.getElementById('block-'+id);
+  if(el)el.classList.add('selected-block');
+  currentBlock=id;
+}
+
+// CHOICE
+function selectChoice(id){
+  document.querySelectorAll('.choice-btn').forEach(b=>b.classList.remove('selected'));
+  const el=document.getElementById('choice-'+id);
+  if(el)el.classList.add('selected');
+  currentChoice=id;
+}
+
+// TRUE/FALSE
+function tfSelect(stmtId,val){
+  tfAnswers[stmtId]=val;
+  const vBtn=document.getElementById('tf-v-'+stmtId);
+  const fBtn=document.getElementById('tf-f-'+stmtId);
+  if(vBtn)vBtn.classList.toggle('sel',val===true);
+  if(fBtn)fBtn.classList.toggle('sel',val===false);
+}
+
+// MATCH
+function matchSelectLeft(itemId){
+  const step=MISSIONS[currentMission].steps[currentStep];
+  const el=document.getElementById('ml-'+itemId);
+  if(!el||el.classList.contains('matched'))return;
+  document.querySelectorAll('.match-item').forEach(e=>{if(!e.classList.contains('matched'))e.classList.remove('sel-left');});
+  el.classList.add('sel-left');
+  matchSelectedLeft=itemId;
+}
+function matchSelectRight(itemId){
+  if(!matchSelectedLeft)return;
+  const step=MISSIONS[currentMission].steps[currentStep];
+  const rEl=document.getElementById('mr-'+itemId);
+  if(!rEl||rEl.classList.contains('matched'))return;
+  // Store pair
+  matchPairs[matchSelectedLeft]=itemId;
+  // Visual
+  const lEl=document.getElementById('ml-'+matchSelectedLeft);
+  if(lEl){lEl.classList.remove('sel-left');lEl.classList.add('matched');lEl.style.borderColor='var(--accent3)88';}
+  rEl.classList.add('matched');rEl.style.borderColor='var(--accent3)88';
+  matchSelectedLeft=null;
+  const count=document.getElementById('match-count');
+  if(count)count.textContent=Object.keys(matchPairs).length;
+}
+
+// ══════════════════════════════════════════════════════════
+//  SUBMIT
+// ══════════════════════════════════════════════════════════
+function submitAnswer(){
+  const step=MISSIONS[currentMission].steps[currentStep];
+  attemptsThisStep++;totalAttempts++;
+  document.getElementById('att-count').textContent=attemptsThisStep;
+  const fp=document.getElementById('feedback-panel');
+  fp.className='feedback-panel show';
+  let correct=false;
+  if(step.type==='classify4')correct=checkClassify4(step);
+  else if(step.type==='order')correct=checkOrder(step);
+  else if(step.type==='error_detect')correct=(currentBlock===step.correctBlock);
+  else if(step.type==='missing_phase'||step.type==='char_choice')correct=(currentChoice===step.correctChoice);
+  else if(step.type==='fill_blank')correct=checkFillBlank(step);
+  else if(step.type==='truefalse')correct=checkTrueFalse(step);
+  else if(step.type==='match')correct=checkMatch(step);
+
+  if(correct){
+    fp.className='feedback-panel show info';
+    fp.innerHTML=`<div class="feedback-prefix">✔ RETO SUPERADO</div>Diagnóstico correcto. El módulo está restaurado.`;
+    document.getElementById('submit-btn').disabled=true;
+    document.getElementById('hint-btn').disabled=true;
+    setTimeout(()=>advanceStep(),1800);
+  } else {
+    const rem=step.maxAttempts-attemptsThisStep;
+    if(rem<=0){
+      fp.className='feedback-panel show fail';
+      fp.innerHTML=`<div class="feedback-prefix">⚠ INTENTOS AGOTADOS — AVANCE FORZADO</div>El sistema fuerza el avance. Revisa este concepto antes de continuar.`;
+      document.getElementById('submit-btn').disabled=true;
+      document.getElementById('hint-btn').disabled=true;
+      setTimeout(()=>advanceStep(),2400);
+    } else {
+      fp.className='feedback-panel show hint';
+      fp.innerHTML=`<div class="feedback-prefix">✗ VERIFICACIÓN FALLIDA</div>El sistema detecta incoherencias. Quedan <strong>${rem}</strong> intento(s).<br>Releed el escenario y las declaraciones de los técnicos.`;
+    }
+  }
+}
+
+function checkClassify4(step){
+  const sol=step.solution;
+  for(const phase of Object.keys(sol)){
+    const col=document.getElementById('col-'+phase);
+    if(!col)return false;
+    const placed=[...col.children].map(el=>el.id);
+    const expected=sol[phase];
+    if(placed.length!==expected.length)return false;
+    if(!expected.every(id=>placed.includes(id)))return false;
+  }
+  return true;
+}
+function checkOrder(step){
+  const list=document.getElementById('order-list');
+  const domItems=[...list.querySelectorAll('.order-item')];
+  const currentIds=domItems.map(el=>el.dataset.id);
+  const correctIds=step.correctOrder.map(i=>step.items[i].id);
+  return JSON.stringify(currentIds)===JSON.stringify(correctIds);
+}
+function checkFillBlank(step){
+  let all=true;
+  for(const b of step.blanks){
+    const input=document.getElementById(b.id);
+    if(!input){all=false;continue;}
+    const val=input.value.trim().toUpperCase();
+    const line=document.getElementById('termline-'+b.id);
+    if(val===b.correct){if(line)line.style.borderBottomColor='var(--accent3)';}
+    else{all=false;if(line)line.style.borderBottomColor='var(--danger)';}
+  }
+  return all;
+}
+function checkTrueFalse(step){
+  for(const s of step.statements){
+    if(tfAnswers[s.id]===undefined)return false;
+    if(tfAnswers[s.id]!==s.correct)return false;
+  }
+  return true;
+}
+function checkMatch(step){
+  const pairs=step.correctPairs;
+  for(const left of Object.keys(pairs)){
+    if(matchPairs[left]!==pairs[left])return false;
+  }
+  if(Object.keys(matchPairs).length!==Object.keys(pairs).length)return false;
+  return true;
+}
+
+// HINT
+function showHint(){
+  const step=MISSIONS[currentMission].steps[currentStep];
+  if(!step.hints||!step.hints.length)return;
+  const fp=document.getElementById('feedback-panel');
+  fp.className='feedback-panel show hint';
+  fp.innerHTML=`<div class="feedback-prefix">📡 SEÑAL DE AYUDA</div>${step.hints[hintIndex%step.hints.length]}`;
+  hintIndex++;
+}
+
+// ADVANCE
+function advanceStep(){
+  const m=MISSIONS[currentMission];
+  const nextStep=currentStep+1;
+  if(nextStep<m.steps.length){
+    loadStep(currentMission,nextStep);
+  } else {
+    const nextMission=currentMission+1;
+    if(nextMission<TOTAL_MISSIONS){
+      // Mark current mission done
+      const n=document.getElementById('mnode-'+currentMission);
+      if(n){n.className='m-node done';n.innerHTML=`<div class="mn-num">✓</div>`;}
+      showMissionIntro(nextMission);
+    } else {
+      showFinalScreen();
+    }
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  FINAL SCREEN — REFLEXIÓN INTERACTIVA
+// ══════════════════════════════════════════════════════════
+let reflectAnswers={};
+let reflectAnswered=0;
+
+function showFinalScreen(){
+  clearInterval(timerInterval);
+  const elapsed=Math.floor((Date.now()-startTime)/1000);
+  const m=Math.floor(elapsed/60), s=elapsed%60;
+  // Mark last mission done
+  const n=document.getElementById('mnode-'+(TOTAL_MISSIONS-1));
+  if(n){n.className='m-node done';n.innerHTML=`<div class="mn-num">✓</div>`;}
+  document.getElementById('mission-fill').style.width='100%';
+
+  const el=document.getElementById('final-screen');
+  reflectAnswers={}; reflectAnswered=0;
+
+  let reflectHTML='';
+  REFLECTIONS.forEach((r,i)=>{
+    reflectHTML+=`
+    <div class="reflect-section" id="reflect-${r.id}">
+      <div class="reflect-title">💭 PREGUNTA DE REFLEXIÓN ${i+1}</div>
+      <div class="reflect-q">${r.q}</div>
+      <div class="reflect-options">`;
+    r.options.forEach(o=>{
+      reflectHTML+=`<div class="reflect-opt" id="ro-${r.id}-${o.id}" onclick="reflectSelect('${r.id}','${o.id}')">
+        <span class="ro-key">${o.id.toUpperCase()}.</span><span>${o.text}</span>
+      </div>`;
+    });
+    reflectHTML+=`</div>
+      <div class="reflect-feedback" id="rfb-${r.id}"></div>
+    </div>`;
+  });
+
+  el.innerHTML=`
+    <div style="text-align:center;margin-bottom:28px;">
+      <div style="font-family:var(--font-mono);font-size:.68rem;color:var(--accent3);letter-spacing:.2em;margin-bottom:8px;">✔ TODAS LAS MISIONES COMPLETADAS</div>
+      <div class="final-title">SISTEMA RESTAURADO</div>
+      <div class="final-sub">HAS DOMINADO EL MODELO DE SISTEMAS INFORMÁTICOS</div>
+      <div style="font-family:var(--font-mono);font-size:.72rem;color:var(--text-dim);">Tiempo: ${m}m ${s}s &nbsp;·&nbsp; Intentos totales: ${totalAttempts}</div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-card sc-e"><div class="sc-icon">⌨️</div><div class="sc-title">ENTRADA</div><div class="sc-desc">Cualquier dato que el sistema recibe del exterior: teclas, clics, sensores, voz, archivos…</div></div>
+      <div class="summary-card sc-p"><div class="sc-icon">⚙️</div><div class="sc-title">PROCESO</div><div class="sc-desc">Las operaciones internas: calcular, comparar, transformar, analizar, decidir…</div></div>
+      <div class="summary-card sc-s"><div class="sc-icon">🖥️</div><div class="sc-title">SALIDA</div><div class="sc-desc">El resultado que el usuario percibe: pantalla, sonido, impresión, luz, movimiento…</div></div>
+      <div class="summary-card sc-a"><div class="sc-icon">💾</div><div class="sc-title">ALMACENAMIENTO</div><div class="sc-desc">Datos guardados para el futuro: disco, nube, historial, base de datos…</div></div>
+    </div>
+
+    <div style="background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--accent);padding:18px 22px;margin-bottom:24px;font-family:var(--font-mono);font-size:.78rem;line-height:1.75;color:var(--text);">
+      <div style="font-family:var(--font-display);font-size:.6rem;letter-spacing:.15em;color:var(--accent);margin-bottom:8px;">⬡ ANTES DE CERRAR — RONDA DE REFLEXIÓN</div>
+      Ahora que dominas el modelo, te proponemos <strong>4 preguntas de reflexión</strong> más avanzadas.<br>
+      No hay penalización. Selecciona tu respuesta y recibirás la explicación completa.
+    </div>
+
+    ${reflectHTML}
+
+    <div id="final-completion" style="display:none;text-align:center;margin-top:28px;">
+      <div class="final-phrase">"Ahora estás preparado para analizar el hardware desde su función."<br>
+        <span style="color:var(--text-dim);font-size:.68rem;margin-top:6px;display:block;">— Eric, Javi y Sergio · Técnicos del Sistema</span>
+      </div>
+      <div class="cert-box" style="margin-top:24px;">
+        <div class="cert-title">✦ CERTIFICADO DE DIAGNÓSTICO COMPLETADO ✦</div>
+        <div class="cert-name">TÉCNICO CERTIFICADO EN SISTEMAS</div>
+        <div class="cert-desc">Ha demostrado dominio del modelo<br>Entrada → Proceso → Salida → Almacenamiento</div>
+      </div>
+    </div>
+  `;
+  showScreen('final-screen');
+}
+
+function reflectSelect(reflectId,optId){
+  const r=REFLECTIONS.find(x=>x.id===reflectId);
+  if(!r)return;
+  if(reflectAnswers[reflectId])return; // already answered
+
+  // Deselect all
+  r.options.forEach(o=>{
+    const el=document.getElementById('ro-'+reflectId+'-'+o.id);
+    if(el){el.classList.remove('selected','wrong-sel');}
+  });
+
+  const selected=document.getElementById('ro-'+reflectId+'-'+optId);
+  const fbEl=document.getElementById('rfb-'+reflectId);
+  const isCorrect=(optId===r.correct);
+
+  if(selected){selected.classList.add(isCorrect?'selected':'wrong-sel');}
+  // Also highlight correct if wrong
+  if(!isCorrect){
+    const corrEl=document.getElementById('ro-'+reflectId+'-'+r.correct);
+    if(corrEl)corrEl.classList.add('selected');
+  }
+
+  if(fbEl){
+    fbEl.className='reflect-feedback show '+(isCorrect?'ok':'bad');
+    fbEl.innerHTML=(isCorrect?'✔ ':'✗ ')+r.explanation;
+  }
+
+  reflectAnswers[reflectId]=optId;
+  reflectAnswered++;
+
+  // Disable all options for this question
+  r.options.forEach(o=>{
+    const el=document.getElementById('ro-'+reflectId+'-'+o.id);
+    if(el){el.style.pointerEvents='none';}
+  });
+
+  if(reflectAnswered===REFLECTIONS.length){
+    const comp=document.getElementById('final-completion');
+    if(comp){comp.style.display='block';}
+  }
+}
+
+// CONFETTI
+function spawnConfetti(){
+  const colors=['#00e5ff','#39ff14','#ff6b35','#ffcc00','#fff'];
+  for(let i=0;i<70;i++){
+    setTimeout(()=>{
+      const el=document.createElement('div');
+      el.style.cssText=`position:fixed;top:-10px;left:${Math.random()*100}vw;width:${4+Math.random()*6}px;height:${4+Math.random()*6}px;background:${colors[Math.floor(Math.random()*colors.length)]};border-radius:${Math.random()>.5?'50%':'0'};animation:fall ${1+Math.random()*2}s linear forwards;z-index:9998;pointer-events:none;`;
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(),3000);
+    },i*25);
+  }
+}
+const sty=document.createElement('style');
+sty.textContent=`@keyframes fall{to{transform:translateY(110vh) rotate(360deg);opacity:0;}}`;
+document.head.appendChild(sty);
+const obs=new MutationObserver(muts=>{
+  for(const mu of muts){if(mu.target.id==='final-screen'&&mu.target.classList.contains('active'))spawnConfetti();}
+});
+obs.observe(document.getElementById('final-screen'),{attributes:true,attributeFilter:['class']});
+
+// BOOT
+init();
+</script>
+</body>
+</html>
